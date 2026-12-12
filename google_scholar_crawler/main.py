@@ -3,55 +3,35 @@ import json
 import os
 import sys
 
-from scholarly import scholarly, ProxyGenerator
-from scholarly._proxy_generator import MaxTriesExceededException
+from scholarly import scholarly
 
 
 def main():
     scholar_id = os.environ.get("GOOGLE_SCHOLAR_ID")
-    scraper_api_key = os.environ.get("SCRAPERAPI_KEY")
 
     if not scholar_id:
         print("错误：没有找到 GOOGLE_SCHOLAR_ID", file=sys.stderr)
         return 1
 
-    if not scraper_api_key:
-        print("错误：没有找到 SCRAPERAPI_KEY", file=sys.stderr)
-        return 1
-
-    print("正在配置 ScraperAPI...")
-
-    pg = ProxyGenerator()
+    print("不使用 ScraperAPI，直接访问 Google Scholar...")
+    print("正在查找作者信息...")
 
     try:
-        # success = pg.ScraperAPI(scraper_api_key)
-        success = pg.ScraperAPI(scraper_api_key, country_code="us", premium=True)
-
-        if not success:
-            raise RuntimeError("ScraperAPI 配置失败")
-
-        # 两个位置都使用同一个代理，避免 scholarly 回退到不稳定的免费代理
-        scholarly.use_proxy(pg, pg)
-
-        print("正在查找作者信息...")
         author = scholarly.search_author_id(scholar_id)
 
         if not author:
             raise RuntimeError("没有获取到作者信息")
 
         print("正在填充作者详细信息...")
+
         scholarly.fill(
             author,
             sections=["basics", "indices", "counts", "publications"],
         )
 
-    except MaxTriesExceededException as exc:
-        print(f"Google Scholar 请求失败：{exc}", file=sys.stderr)
-        return 1
-
     except Exception as exc:
         print(
-            f"抓取过程发生异常：{type(exc).__name__}: {exc}",
+            f"Google Scholar 请求失败：{type(exc).__name__}: {exc}",
             file=sys.stderr,
         )
         return 1
@@ -72,7 +52,6 @@ def main():
 
     author["updated"] = datetime.now(timezone.utc).isoformat()
 
-    # 将论文列表转换为原有网站使用的字典格式
     author["publications"] = {
         publication["author_pub_id"]: publication
         for publication in publications
@@ -88,6 +67,7 @@ def main():
     os.makedirs("results", exist_ok=True)
 
     print("正在保存作者数据...")
+
     with open("results/gs_data.json", "w", encoding="utf-8") as outfile:
         json.dump(
             author,
@@ -103,6 +83,7 @@ def main():
     }
 
     print("正在保存 Shields.io 数据...")
+
     with open(
         "results/gs_data_shieldsio.json",
         "w",
