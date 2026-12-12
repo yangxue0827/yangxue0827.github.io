@@ -24,7 +24,8 @@ def main():
     pg = ProxyGenerator()
 
     try:
-        success = pg.ScraperAPI(scraper_api_key)
+        # success = pg.ScraperAPI(scraper_api_key)
+        success = pg.ScraperAPI(scraper_api_key, country_code="us", premium=True)
 
         if not success:
             raise RuntimeError("ScraperAPI 配置失败")
