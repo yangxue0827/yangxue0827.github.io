@@ -1,12 +1,10 @@
 name: Get Citation Data
 
 on:
-  page_build:
+  workflow_dispatch:
 
   schedule:
-    - cron: "0 8 * * *"
-
-  workflow_dispatch:
+    - cron: "0 8 * * 0"
 
 permissions:
   contents: write
@@ -14,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -31,65 +30,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r google_scholar_crawler/requirements.txt
 
-      - name: Diagnose ScraperAPI
-        continue-on-error: true
-        env:
-          GOOGLE_SCHOLAR_ID: ${{ secrets.GOOGLE_SCHOLAR_ID }}
-          SCRAPERAPI_KEY: ${{ secrets.SCRAPERAPI_KEY }}
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          import requests
-          from urllib.parse import urlencode
-
-          target_url = "https://scholar.google.com/citations?" + urlencode({
-              "user": os.environ["GOOGLE_SCHOLAR_ID"],
-              "hl": "en",
-          })
-
-          response = requests.get(
-              "https://api.scraperapi.com",
-              params={
-                  "api_key": os.environ["SCRAPERAPI_KEY"],
-                  "url": target_url,
-                  "country_code": "us",
-                  "premium": "true",
-              },
-              timeout=70,
-          )
-
-          body = response.text
-          body_lower = body.lower()
-
-          print("ScraperAPI HTTP status:", response.status_code)
-          print("Response length:", len(body))
-          print("Contains author profile:", "gsc_prf" in body_lower)
-          print(
-              "Contains captcha/block:",
-              any(
-                  word in body_lower
-                  for word in [
-                      "captcha",
-                      "recaptcha",
-                      "unusual traffic",
-                      "not a robot",
-                  ]
-              ),
-          )
-          print("Response preview:", " ".join(body[:300].split()))
-
-          if response.status_code != 200:
-              sys.exit(1)
-
-          if "gsc_prf" not in body_lower:
-              sys.exit(2)
-          PY
-      
       - name: Fetch Google Scholar data
         env:
           GOOGLE_SCHOLAR_ID: ${{ secrets.GOOGLE_SCHOLAR_ID }}
-          SCRAPERAPI_KEY: ${{ secrets.SCRAPERAPI_KEY }}
         run: |
           set -euo pipefail
 
