@@ -54,6 +54,7 @@ jobs:
                   "api_key": os.environ["SCRAPERAPI_KEY"],
                   "url": target_url,
                   "country_code": "us",
+                  "premium": "true",
               },
               timeout=70,
           )
